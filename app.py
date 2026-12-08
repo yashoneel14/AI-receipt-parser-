@@ -72,9 +72,7 @@ with top_bar_right:
 # Initialising session state to store individual transactions
 if 'expenses' not in st.session_state:
     st.session_state.expenses = pd.DataFrame(columns=["Item Name", "Category", "Price"])
-
-#SUPABASE CONNECTION 
-@st.cache_resource
+    
 if "auth_user" not in st.session_state:
     st.session_state.auth_user = None
 if "access_token" not in st.session_state:
@@ -82,7 +80,8 @@ if "access_token" not in st.session_state:
 if "refresh_token" not in st.session_state:
     st.session_state.refresh_token = None
 
-
+#SUPABASE CONNECTION 
+@st.cache_resource
 def get_supabase():
     client = create_client(
         st.secrets["SUPABASE_URL"],
