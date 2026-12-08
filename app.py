@@ -24,55 +24,8 @@ st.markdown("""
 st.title("Receipt Item Parser🧾")
 st.write("Upload a receipt to automatically split and categorize individual purchases.")
 
-if not st.session_state.auth_user:
-    st.subheader("Sign In or Create an Account")
-    tab_login, tab_signup = st.tabs(["Sign In", "Sign Up"])
-
-    with tab_login:
-        with st.form("login_form"):
-            email = st.text_input("Email")
-            password = st.text_input("Password", type="password")
-            login_submitted = st.form_submit_button("Sign In")
-            if login_submitted:
-                try:
-                    sign_in_user(email.strip(), password)
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Sign in failed: {e}")
-
-    with tab_signup:
-        with st.form("signup_form"):
-            new_email = st.text_input("Email", key="signup_email")
-            new_password = st.text_input("Password (min 6 chars)", type="password", key="signup_password")
-            signup_submitted = st.form_submit_button("Create Account")
-            if signup_submitted:
-                try:
-                    res = sign_up_user(new_email.strip(), new_password)
-                    if res.session:
-                        st.session_state.access_token = res.session.access_token
-                        st.session_state.refresh_token = res.session.refresh_token
-                        st.session_state.auth_user = res.user
-                        st.rerun()
-                    else:
-                        st.success("Account created! Check your email to confirm before signing in.")
-                except Exception as e:
-                    st.error(f"Sign up failed: {e}")
-
-    st.stop()
-
-# Once signed in, show who is logged in and a Log Out button
-top_bar_left, top_bar_right = st.columns([4, 1])
-with top_bar_left:
-    st.caption(f"Signed in as: {st.session_state.auth_user.email}")
-with top_bar_right:
-    if st.button("Log Out"):
-        sign_out_user()
-        st.rerun()
-
-# Initialising session state to store individual transactions
-if 'expenses' not in st.session_state:
+if "expenses" not in st.session_state:
     st.session_state.expenses = pd.DataFrame(columns=["Item Name", "Category", "Price"])
-    
 if "auth_user" not in st.session_state:
     st.session_state.auth_user = None
 if "access_token" not in st.session_state:
@@ -98,7 +51,6 @@ def get_supabase():
             st.session_state.access_token = None
             st.session_state.refresh_token = None
     return client
-
 
 def sign_up_user(email: str, password: str):
     res = get_supabase().auth.sign_up({"email": email, "password": password})
@@ -150,6 +102,51 @@ def delete_expense(expense_ids):
         expense_ids = [expense_ids]
     if expense_ids:
         get_supabase().table("expenses").delete().in_("id", expense_ids).execute()
+        
+if not st.session_state.auth_user:
+    st.subheader("Sign In or Create an Account")
+    tab_login, tab_signup = st.tabs(["Sign In", "Sign Up"])
+
+    with tab_login:
+        with st.form("login_form"):
+            email = st.text_input("Email")
+            password = st.text_input("Password", type="password")
+            login_submitted = st.form_submit_button("Sign In")
+            if login_submitted:
+                try:
+                    sign_in_user(email.strip(), password)
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Sign in failed: {e}")
+
+    with tab_signup:
+        with st.form("signup_form"):
+            new_email = st.text_input("Email", key="signup_email")
+            new_password = st.text_input("Password (min 6 chars)", type="password", key="signup_password")
+            signup_submitted = st.form_submit_button("Create Account")
+            if signup_submitted:
+                try:
+                    res = sign_up_user(new_email.strip(), new_password)
+                    if res.session:
+                        st.session_state.access_token = res.session.access_token
+                        st.session_state.refresh_token = res.session.refresh_token
+                        st.session_state.auth_user = res.user
+                        st.rerun()
+                    else:
+                        st.success("Account created! Check your email to confirm before signing in.")
+                except Exception as e:
+                    st.error(f"Sign up failed: {e}")
+
+    st.stop()
+
+# Once signed in, show who is logged in and a Log Out button
+top_bar_left, top_bar_right = st.columns([4, 1])
+with top_bar_left:
+    st.caption(f"Signed in as: {st.session_state.auth_user.email}")
+with top_bar_right:
+    if st.button("Log Out"):
+        sign_out_user()
+        st.rerun()
     
 # Image Preprocessing 
 def preprocess_image(image):
