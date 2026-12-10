@@ -73,6 +73,18 @@ def sign_out_user():
     st.session_state.auth_user = None
     st.session_state.access_token = None
     st.session_state.refresh_token = None
+    
+def delete_current_account():
+    user = st.session_state.auth_user
+    if not user:
+        raise ValueError("No signed-in user to delete.")
+
+    admin_client = create_client(
+        st.secrets["SUPABASE_URL"],
+        st.secrets["SUPABASE_SERVICE_ROLE_KEY"],
+    )
+    admin_client.auth.admin.delete_user(user.id)
+    sign_out_user()
 
 
 def add_expense(item: str, cost: float, expense_type: str):
@@ -133,7 +145,7 @@ if not st.session_state.auth_user:
                         st.session_state.auth_user = res.user
                         st.rerun()
                     else:
-                        st.success("Account created! Check your email to confirm before signing in.")
+                        st.success("Account created! Check your email to confirm before signing in. Then sign in again to continue.")
                 except Exception as e:
                     st.error(f"Sign up failed: {e}")
 
@@ -148,6 +160,20 @@ with top_bar_right:
         sign_out_user()
         st.rerun()
     
+with st.popover("Account"):
+    st.caption(f"Signed in as {st.session_state.auth_user.email}")
+    if st.button("Log Out", use_container_width=True):
+        sign_out_user()
+        st.rerun()
+
+    st.divider()
+    confirm_delete = st.checkbox("I want to permanently delete my account and all saved expenses")
+    if st.button("Delete Account", type="primary", disabled=not confirm_delete, use_container_width=True):
+        try:
+            delete_current_account()
+            st.rerun()
+        except Exception as e:
+            st.error(f"Could not delete account: {e}")
 # Image Preprocessing 
 def preprocess_image(image):
     open_cv_image = np.array(image.convert('RGB'))
